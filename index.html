@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Review-Link Generator</title>
+<meta name="description" content="Sucht einen Betrieb über die Google Places API und erzeugt Place ID, Google-Bewertungslink und QR-Code dazu.">
+<meta name="theme-color" content="#172533">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Review-Links">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="app-header">
+    <h1 class="app-header__title">Review-Link Generator</h1>
+    <p class="app-header__subtitle">Place ID · Bewertungslink · QR-Code</p>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Bereiche">
+    <button type="button" role="tab" id="tab-search" aria-controls="panel-search" aria-selected="true" tabindex="0" class="tab" data-tab="search">Suchen</button>
+    <button type="button" role="tab" id="tab-saved" aria-controls="panel-saved" aria-selected="false" tabindex="-1" class="tab" data-tab="saved">Gemerkt <span class="tab__count" data-role="saved-count">0</span></button>
+    <button type="button" role="tab" id="tab-key" aria-controls="panel-key" aria-selected="false" tabindex="-1" class="tab" data-tab="key">Key</button>
+  </div>
+
+  <main>
+    <section id="panel-search" role="tabpanel" aria-labelledby="tab-search" class="panel">
+      <form id="search-form" class="stacked-form" autocomplete="off">
+        <label class="field__label" for="search-input">Firmenname</label>
+        <div class="stacked-form__row">
+          <input type="text" id="search-input" name="query" placeholder="z. B. Café Sonne Zürich" required minlength="2">
+          <button type="submit" class="btn btn--primary">Suchen</button>
+        </div>
+      </form>
+
+      <div id="search-status" class="status" role="alert" aria-live="polite"></div>
+      <div id="search-results" class="results"></div>
+    </section>
+
+    <section id="panel-saved" role="tabpanel" aria-labelledby="tab-saved" class="panel" hidden>
+      <p class="panel__hint" data-role="saved-empty">Noch nichts gemerkt. Auf einer Trefferkarte im Tab „Suchen“ auf „Merken“ tippen, um sie hier zu speichern.</p>
+      <div id="saved-results" class="results"></div>
+    </section>
+
+    <section id="panel-key" role="tabpanel" aria-labelledby="tab-key" class="panel" hidden>
+      <form id="key-form" class="stacked-form">
+        <label class="field__label" for="key-input">Google-API-Key</label>
+        <div class="stacked-form__row">
+          <input type="password" id="key-input" name="apiKey" autocomplete="off" spellcheck="false" placeholder="AIza…">
+          <button type="button" id="key-toggle-visibility" class="btn" aria-pressed="false">Zeigen</button>
+        </div>
+        <div class="key-form__actions">
+          <button type="submit" class="btn btn--primary">Speichern</button>
+          <button type="button" id="key-delete" class="btn btn--danger">Key löschen</button>
+        </div>
+      </form>
+
+      <div id="key-status" class="status" role="status" aria-live="polite"></div>
+
+      <div class="setup">
+        <h2 class="setup__title">Einrichtung in der Google Cloud Console</h2>
+        <ol class="setup__list">
+          <li>Projekt in der <span class="field__value field__value--inline">Google Cloud Console</span> anlegen oder ein bestehendes wählen.</li>
+          <li>Unter „APIs &amp; Dienste → Bibliothek“ die <span class="field__value field__value--inline">Places API (New)</span> suchen und aktivieren.</li>
+          <li>Unter „APIs &amp; Dienste → Anmeldedaten“ einen neuen API-Schlüssel erstellen.</li>
+          <li>Schlüssel einschränken: Anwendungseinschränkung „Websites“ mit der eigenen GitHub-Pages-Adresse, API-Einschränkung auf „Places API (New)“.</li>
+          <li>Schlüssel hier einfügen und speichern. Er bleibt ausschliesslich in diesem Browser gespeichert.</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p>Läuft vollständig im Browser. Key und gemerkte Orte bleiben lokal auf diesem Gerät.</p>
+  </footer>
+
+</div>
+
+<template id="card-template">
+  <article class="card" data-place-id="">
+    <div class="card__marker" aria-hidden="true"></div>
+    <div class="card__body">
+      <h3 class="card__name" data-field="name"></h3>
+      <p class="card__address" data-field="address"></p>
+
+      <div class="field">
+        <span class="field__label">Place ID</span>
+        <div class="field__row">
+          <code class="field__value" data-field="placeId"></code>
+          <button type="button" class="btn btn--icon" data-action="copy-id">Kopieren</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field__label">Bewertungslink</span>
+        <div class="field__row">
+          <code class="field__value" data-field="reviewLink"></code>
+          <button type="button" class="btn btn--icon" data-action="copy-link">Kopieren</button>
+        </div>
+      </div>
+
+      <div class="card__qr" data-role="qr" aria-hidden="true"></div>
+
+      <div class="card__actions">
+        <button type="button" class="btn" data-action="share">Link teilen</button>
+        <button type="button" class="btn btn--primary" data-action="toggle-save">Merken</button>
+      </div>
+    </div>
+  </article>
+</template>
+
+<script src="vendor/qrcode.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
